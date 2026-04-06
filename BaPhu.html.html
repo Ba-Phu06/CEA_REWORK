@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiến Trúc Máy Tính — Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.08);
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --accent3: #43e97b;
+    --text: #f0f0ff;
+    --muted: #888899;
+    --correct: #43e97b;
+    --wrong: #ff6b6b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 2.5rem 2rem 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-block h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, #6c63ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-block p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .stat-pill .dot.correct { background: var(--correct); }
+  .stat-pill .dot.wrong { background: var(--wrong); }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    position: relative;
+    z-index: 10;
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .progress-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+    font-weight: 500;
+    min-width: 60px;
+    text-align: right;
+  }
+
+  /* ── SECTION TABS ── */
+  .section-nav {
+    position: relative;
+    z-index: 10;
+    padding: 1rem 2rem;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-nav::-webkit-scrollbar { display: none; }
+
+  .section-tab {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.2s;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.3px;
+  }
+
+  .section-tab:hover { color: var(--text); border-color: rgba(108,99,255,0.4); }
+  .section-tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .section-tab.done { border-color: rgba(67,233,123,0.4); color: var(--correct); }
+
+  /* ── MAIN CONTENT ── */
+  main {
+    position: relative;
+    z-index: 10;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 6rem;
+  }
+
+  /* ── QUESTION CARD ── */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    animation: slideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--accent), #a78bfa);
+    border-radius: 20px 0 0 20px;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .q-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .q-section-tag {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(108,99,255,0.12);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .q-text {
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .q-vi {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+    font-style: italic;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── OPTIONS ── */
+  .options {
+    display: grid;
+    gap: 10px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option:hover:not(.disabled) {
+    border-color: rgba(108,99,255,0.5);
+    background: rgba(108,99,255,0.08);
+    transform: translateX(3px);
+  }
+
+  .option.selected {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.15);
+  }
+
+  .option.correct {
+    border-color: var(--correct);
+    background: rgba(67,233,123,0.1);
+  }
+
+  .option.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,107,107,0.1);
+  }
+
+  .option.disabled { cursor: default; }
+
+  .opt-key {
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: all 0.18s;
+    color: var(--muted);
+  }
+
+  .option.selected .opt-key { background: var(--accent); color: white; }
+  .option.correct .opt-key { background: var(--correct); color: #0a200f; }
+  .option.wrong .opt-key { background: var(--wrong); color: #200a0a; }
+
+  .opt-text {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .opt-icon {
+    margin-left: auto;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  /* ── EXPLANATION ── */
+  .explanation {
+    margin-top: 1rem;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(108,99,255,0.07);
+    border: 1px solid rgba(108,99,255,0.2);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #c8c8e8;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .explanation strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── NAV BUTTONS ── */
+  .nav-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { color: var(--text); border-color: var(--border); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: #7c73ff; transform: translateY(-1px); }
+  .btn-primary:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* ── RESULTS SCREEN ── */
+  .results-screen {
+    text-align: center;
+    padding: 3rem 2rem;
+    animation: slideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .score-ring {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    margin: 0 auto 2rem;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .score-ring svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  .score-ring .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .score-ring .score-denom {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .results-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.5rem;
+  }
+
+  .results-subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .result-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem;
+  }
+
+  .result-box .val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .result-box .lbl {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .val.green { color: var(--correct); }
+  .val.red { color: var(--wrong); }
+  .val.blue { color: var(--accent); }
+
+  /* ── ALL QUESTIONS MINI MAP ── */
+  .q-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+
+  .q-dot {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    transition: transform 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .q-dot:hover { transform: scale(1.1); }
+  .q-dot.unanswered { background: var(--surface2); color: var(--muted); border-color: var(--border); }
+  .q-dot.correct { background: rgba(67,233,123,0.15); color: var(--correct); border-color: rgba(67,233,123,0.3); }
+  .q-dot.wrong { background: rgba(255,107,107,0.15); color: var(--wrong); border-color: rgba(255,107,107,0.3); }
+  .q-dot.current { border-color: var(--accent); color: var(--accent); }
+
+  /* ── FLOATING NAV ── */
+  .float-nav {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(19,19,26,0.9);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .float-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .float-btn:hover { background: var(--surface2); color: var(--text); }
+  .float-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .float-btn.done-correct { color: var(--correct); }
+  .float-btn.done-wrong { color: var(--wrong); }
+
+  .float-sep { width: 1px; background: var(--border); margin: 4px 0; }
+
+  @media (max-width: 600px) {
+    header { padding: 1.5rem 1rem 1rem; }
+    .section-nav { padding: 0.8rem 1rem; }
+    main { padding: 1.5rem 1rem 8rem; }
+    .question-card { padding: 1.5rem; }
+    .results-grid { grid-template-columns: repeat(3, 1fr); }
+    .float-nav { max-width: calc(100% - 2rem); flex-wrap: wrap; border-radius: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <h1>Kiến Trúc Máy Tính</h1>
+    <p>COMPUTER ORGANIZATION &amp; ARCHITECTURE — QUIZ</p>
+  </div>
+  <div class="stats-bar">
+    <div class="stat-pill"><span class="dot correct"></span><span id="stat-correct">0</span> đúng</div>
+    <div class="stat-pill"><span class="dot wrong"></span><span id="stat-wrong">0</span> sai</div>
+    <div class="stat-pill"><span class="dot"></span><span id="stat-left">50</span> còn lại</div>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <span class="progress-label" id="progress-label">0 / 50</span>
+</div>
+
+<div class="section-nav" id="section-nav"></div>
+
+<main id="main-content"></main>
+
+<div class="float-nav" id="float-nav"></div>
+
+<script>
+const sections = [
+  { id: 1, name: "Von Neumann & CPU", short: "CPU" },
+  { id: 2, name: "Logic & Số học", short: "Logic" },
+  { id: 3, name: "Cache & Bộ nhớ", short: "Cache" },
+  { id: 4, name: "I/O & Bus", short: "I/O" },
+  { id: 5, name: "RISC/CISC & Pipeline", short: "Adv" },
+  { id: 6, name: "Bộ nhớ ảo", short: "VM" },
+  { id: 7, name: "Assembly x86", short: "x86" },
+  { id: 8, name: "Đa nhân & Hiệu năng", short: "Perf" },
+];
+
+const questions = [
+  // PHẦN 1
+  { id:1, sec:1, en:"Which statement is correct in memory-mapped I/O?", vi:"Phát biểu nào sau đây là đúng về memory-mapped I/O?", opts:["The I/O devices and the memory share the same address space.","The I/O devices have a separate address space.","The memory and I/O devices have an associated address space.","A part of the memory is specifically set aside for the I/O operation."], ans:0, explain:"CPU dùng chung tập lệnh và không gian địa chỉ cho cả RAM và thiết bị ngoại vi — không cần lệnh I/O riêng biệt." },
+  { id:2, sec:1, en:"Which of the following is NOT part of the Von Neumann principle?", vi:"Điều nào sau đây KHÔNG thuộc nguyên lý Von Neumann?", opts:["Computers operate according to a stored program.","The computer uses a program counter for the next instruction.","A computer's memory is addressable.","Each instruction must contain the address of the next instruction."], ans:3, explain:"Von Neumann dùng PC để tự động tăng địa chỉ, không cần nhúng địa chỉ tiếp theo vào mỗi lệnh." },
+  { id:3, sec:1, en:"What is the most important function of the Control Unit (CU)?", vi:"Chức năng quan trọng nhất của đơn vị điều khiển (CU) là gì?", opts:["Managing the order of running instructions.","Reading and processing data from memory.","Directing the operation of other CPU components.","Decoding instructions from main memory."], ans:2, explain:"CU đóng vai trò điều phối, gửi tín hiệu điều khiển đến ALU, Bus và bộ nhớ." },
+  { id:4, sec:1, en:"The stored-program concept means:", vi:"Khái niệm chương trình lưu trữ có nghĩa là:", opts:["Instructions are hardwired into the CPU.","Instructions are read from memory just like data.","Programs must be entered manually for every execution.","Data and instructions must be stored in separate physical units."], ans:1, explain:"Đây là nền tảng của máy tính hiện đại, cho phép thay đổi chương trình linh hoạt mà không cần thay đổi phần cứng." },
+  { id:5, sec:1, en:"What does the Memory Address Register (MAR) contain?", vi:"Thanh ghi địa chỉ bộ nhớ (MAR) chứa cái gì?", opts:["The data word to be written to memory.","The address of the location in memory to be accessed.","The current instruction opcode.","The result of an arithmetic operation."], ans:1, explain:"MAR giữ địa chỉ mà CPU muốn đọc hoặc ghi — nó kết nối với Address Bus." },
+  { id:6, sec:1, en:"Which register holds the instruction currently being decoded/executed?", vi:"Thanh ghi nào được dùng để giữ lệnh hiện đang được giải mã/thực thi?", opts:["PC (Program Counter)","MAR (Memory Address Register)","IR (Instruction Register)","MBR (Memory Buffer Register)"], ans:2, explain:"IR (Instruction Register) giữ lệnh vừa được nạp từ bộ nhớ để CU có thể giải mã và thực thi." },
+  { id:7, sec:1, en:"The Program Counter (PC) contains:", vi:"Bộ đếm chương trình (PC) chứa:", opts:["The address of the next instruction to be fetched.","The total number of instructions executed.","The data currently being processed.","The address of the current instruction."], ans:0, explain:"PC tự động tăng sau mỗi lệnh để trỏ đến lệnh tiếp theo. Nó thay đổi khi có lệnh nhảy (JMP, CALL)." },
+  { id:8, sec:1, en:"Which register is the Memory Buffer Register?", vi:"Thanh ghi nào là Thanh ghi đệm bộ nhớ?", opts:["MAR","MBR","IR","PC"], ans:1, explain:"MBR (hay MDR - Memory Data Register) chứa dữ liệu thực tế được chuyển từ/đến bộ nhớ qua Data Bus." },
+  // PHẦN 2
+  { id:9, sec:2, en:"Result of: 1000 0000 AND 1111 1010 is:", vi:"Kết quả của phép AND giữa 10000000 và 11111010 là:", opts:["1000 0000","1111 0000","1001 1010","0000 0000"], ans:0, explain:"AND chỉ cho ra 1 khi cả 2 bit đều là 1. Bit đầu: 1 AND 1 = 1. Các bit còn lại: 0 AND x = 0." },
+  { id:10, sec:2, en:"The XOR operation yields True (1) if:", vi:"Phép toán XOR trả về True (1) nếu:", opts:["Both operands are 1.","Both operands are 0.","The operands are different.","At least one operand is 1."], ans:2, explain:"XOR là phép loại trừ (eXclusive OR). Kết quả là 1 chỉ khi đúng một trong hai toán hạng là 1." },
+  { id:11, sec:2, en:"What is the output of an OR gate for inputs (0, 0)?", vi:"Đầu ra của cổng OR với đầu vào là 0 và 0 là gì?", opts:["0","1","Undefined","2"], ans:0, explain:"OR gate: 0 OR 0 = 0. Chỉ cần ít nhất 1 bit là 1 thì kết quả mới là 1." },
+  { id:12, sec:2, en:"In an arithmetic left shift (<< 2) of 0001 1000, the result is:", vi:"Phép dịch trái 2 bit của 00011000 cho kết quả:", opts:["0110 0000","0000 0110","1100 0000","0011 0000"], ans:0, explain:"Dịch trái 2 bit: 00011000 → 01100000. Tương đương nhân với 4. Các bit trống bên phải điền 0." },
+  { id:13, sec:2, en:"Which gate is known as a 'Universal Gate'?", vi:"Cổng nào được gọi là cổng vạn năng?", opts:["AND","OR","NAND","XOR"], ans:2, explain:"NAND (và NOR) là cổng vạn năng vì chúng có thể tạo ra tất cả các cổng khác: NOT, AND, OR, XOR." },
+  // PHẦN 3
+  { id:14, sec:3, en:"Which memory has the lowest access speed?", vi:"Loại bộ nhớ nào có tốc độ truy cập thấp nhất?", opts:["Cache","RAM","HDD","Magnetic Tape"], ans:3, explain:"Băng từ (Magnetic Tape) truy cập tuần tự nên rất chậm. Thứ tự: Cache > RAM > HDD > Magnetic Tape." },
+  { id:15, sec:3, en:"A 2-way set-associative cache has 512 lines. How many sets are there?", vi:"Cache liên kết tập hợp 2 đường có 512 dòng. Có bao nhiêu tập hợp?", opts:["256","512","1024","128"], ans:0, explain:"Số tập hợp = Tổng số dòng / Số đường = 512 / 2 = 256 tập hợp." },
+  { id:16, sec:3, en:"In direct mapping cache, block 17 maps to which cache line if there are 10 lines?", vi:"Trong ánh xạ trực tiếp, khối 17 vào dòng cache nào nếu có 10 dòng?", opts:["Line 1","Line 7","Line 17","Line 0"], ans:1, explain:"Công thức ánh xạ trực tiếp: Block# mod Number_of_Lines = 17 mod 10 = 7 → Line 7." },
+  { id:17, sec:3, en:"Spatial Locality means:", vi:"Tính cục bộ không gian (Spatial Locality) có nghĩa là:", opts:["Accessing the same data again soon.","Accessing data at nearby addresses soon.","Data is stored in alphabetical order.","Data is stored only in L1 cache."], ans:1, explain:"Spatial Locality: Nếu truy cập địa chỉ X, nhiều khả năng sẽ truy cập X+1, X+2... sớm. Ngược lại là Temporal Locality." },
+  { id:18, sec:3, en:"What is a 'Cylinder' in a Hard Disk?", vi:"Cylinder trong đĩa cứng là gì?", opts:["A single track.","A pie-shaped sector.","All tracks at the same radius across all platters.","The physical motor of the disk."], ans:2, explain:"Cylinder là tập hợp tất cả các track ở cùng một bán kính trên tất cả các đĩa (platter), hữu ích khi đọc dữ liệu liên tiếp." },
+  // PHẦN 4
+  { id:19, sec:4, en:"The hardware mechanism that notifies the CPU of an event is:", vi:"Cơ chế phần cứng thông báo cho CPU về một sự kiện là:", opts:["Polling","Interrupt","DMA","Spooling"], ans:1, explain:"Interrupt (ngắt) cho phép thiết bị ngoại vi thông báo CPU khi sẵn sàng, giúp CPU không phải chờ đợi liên tục (polling)." },
+  { id:20, sec:4, en:"What determines the 'Bus Width'?", vi:"Điều gì xác định 'Độ rộng Bus'?", opts:["The length of the cable.","The number of parallel lines in the data bus.","The CPU clock speed.","The number of devices connected."], ans:1, explain:"Bus width là số đường dây song song trong data bus. Bus 64-bit có 64 đường dây, truyền 64 bit mỗi chu kỳ." },
+  { id:21, sec:4, en:"Advantage of DMA (Direct Memory Access) over Programmed I/O:", vi:"Ưu điểm của DMA so với Programmed I/O:", opts:["It increases CPU speed.","It allows I/O transfers without constant CPU involvement.","It is cheaper to implement.","It doesn't need RAM."], ans:1, explain:"DMA cho phép thiết bị I/O truy cập RAM trực tiếp mà không cần CPU can thiệp từng byte, giải phóng CPU cho tác vụ khác." },
+  { id:22, sec:4, en:"Which module handles signal conversion between peripherals and CPU?", vi:"Module nào xử lý việc chuyển đổi tín hiệu giữa ngoại vi và CPU?", opts:["ALU","I/O Module","Control Unit","Register File"], ans:1, explain:"I/O Module đóng vai trò cầu nối, chuyển đổi tín hiệu, buffering và xử lý giao tiếp giữa CPU và các thiết bị ngoại vi." },
+  // PHẦN 5
+  { id:23, sec:5, en:"Which is a characteristic of RISC?", vi:"Đặc điểm nào của kiến trúc RISC?", opts:["Large number of complex instructions.","Variable length instructions.","Simple instructions that execute in one cycle.","Memory-to-memory operations."], ans:2, explain:"RISC: Simple instructions, fixed-length, load/store architecture. CISC: Complex instructions, variable-length (như x86)." },
+  { id:24, sec:5, en:"What is the main benefit of Pipelining?", vi:"Lợi ích chính của kỹ thuật đường ống (Pipelining) là gì?", opts:["Decreases the latency of a single instruction.","Increases the instruction throughput.","Simplifies the CPU design.","Eliminates all hazards."], ans:1, explain:"Pipelining tăng throughput bằng cách thực hiện nhiều lệnh gối đầu nhau. Latency từng lệnh không giảm nhưng băng thông tăng." },
+  { id:25, sec:5, en:"Register Renaming is used to solve:", vi:"Đổi tên thanh ghi được dùng để giải quyết:", opts:["Power consumption.","Data dependencies (RAW, WAR, WAW).","Cache misses.","Page faults."], ans:1, explain:"Register Renaming loại bỏ WAR và WAW hazards (false dependencies), chỉ còn RAW (true dependency) cần xử lý." },
+  { id:26, sec:5, en:"A Superscalar processor can:", vi:"Bộ vi xử lý Superscalar có thể:", opts:["Execute only one instruction per cycle.","Issue multiple instructions in a single clock cycle.","Work without a clock.","Only execute RISC instructions."], ans:1, explain:"Superscalar có nhiều đơn vị thực thi (execution units), có thể phát và thực thi 2-8 lệnh cùng lúc trong 1 chu kỳ." },
+  // PHẦN 6 - Bộ nhớ ảo
+  { id:27, sec:6, en:"What does MMU stand for and what does it do?", vi:"MMU là gì và chức năng của nó?", opts:["Memory Management Unit — translates virtual to physical addresses.","Main Memory Unit — stores the OS kernel.","Memory Mapping Utility — manages disk I/O.","Multi-Mode Unit — switches CPU privilege levels."], ans:0, explain:"MMU (Memory Management Unit) dịch địa chỉ ảo (virtual address) thành địa chỉ vật lý (physical address) thông qua page table." },
+  { id:28, sec:6, en:"A Page Fault occurs when:", vi:"Page Fault xảy ra khi:", opts:["The CPU accesses a wrong opcode.","The requested page is not in RAM and must be loaded from disk.","The page table is full.","A program writes to read-only memory."], ans:1, explain:"Page Fault: CPU cần trang dữ liệu không có trong RAM → OS phải nạp từ đĩa (swap space) → tốn thời gian đáng kể." },
+  { id:29, sec:6, en:"What is the TLB (Translation Lookaside Buffer)?", vi:"TLB (Translation Lookaside Buffer) dùng để làm gì?", opts:["A buffer for disk I/O operations.","A cache for page table entries to speed up address translation.","A register that stores the base address of the OS.","A hardware queue for interrupt requests."], ans:1, explain:"TLB là cache nhanh (trong CPU) lưu các ánh xạ virtual→physical gần đây, tránh truy cập page table trong RAM mỗi lần." },
+  { id:30, sec:6, en:"What is 'Thrashing' in virtual memory?", vi:"'Thrashing' trong bộ nhớ ảo là gì?", opts:["A type of cache replacement algorithm.","A situation where the system spends more time swapping pages than executing.","A method to compress pages in RAM.","A technique for faster disk access."], ans:1, explain:"Thrashing xảy ra khi quá nhiều process tranh nhau RAM, hệ thống liên tục swap → hiệu suất sụp đổ. Giải pháp: tăng RAM hoặc giảm số process." },
+  { id:31, sec:6, en:"The page replacement algorithm that replaces the page not used for the longest time is:", vi:"Thuật toán thay thế trang thay thế trang không dùng lâu nhất là:", opts:["FIFO","LRU (Least Recently Used)","MRU (Most Recently Used)","Random"], ans:1, explain:"LRU thay thế trang ít được dùng gần đây nhất. Tốt hơn FIFO nhưng tốn chi phí theo dõi. Optimal (Bélády) là tốt nhất nhưng không thể thực hiện." },
+  { id:32, sec:6, en:"What is the purpose of the Page Table?", vi:"Bảng trang (Page Table) có mục đích gì?", opts:["To store the actual program data.","To map virtual page numbers to physical frame numbers.","To cache frequently used instructions.","To manage the CPU pipeline stages."], ans:1, explain:"Page Table do OS quản lý, ánh xạ mỗi virtual page number (VPN) sang physical frame number (PFN) tương ứng trong RAM." },
+  // PHẦN 7 - Assembly x86
+  { id:33, sec:7, en:"What is the primary use of register EAX in x86?", vi:"Thanh ghi EAX trong x86 thường dùng để làm gì?", opts:["Store memory addresses for data access.","Accumulator — hold results of arithmetic operations and return values.","Point to the top of the stack.","Hold the current instruction being executed."], ans:1, explain:"EAX là Accumulator Register, chứa kết quả tính toán ALU và giá trị trả về (return value) của hàm theo x86 calling convention." },
+  { id:34, sec:7, en:"What does the instruction 'MOV EAX, EBX' do?", vi:"Lệnh 'MOV EAX, EBX' làm gì?", opts:["Moves EAX to EBX.","Copies the value from EBX into EAX.","Swaps EAX and EBX.","Adds EBX to EAX."], ans:1, explain:"Trong cú pháp Intel (x86): MOV destination, source → MOV EAX, EBX sao chép giá trị từ EBX vào EAX. EBX không thay đổi." },
+  { id:35, sec:7, en:"What does register ESP hold?", vi:"Thanh ghi ESP giữ gì?", opts:["Extended Stack Pointer — points to the top of the stack.","Extra Segment Pointer — for string operations.","Extended Source Pointer — for memory copy operations.","Error Status Processor — holds error codes."], ans:0, explain:"ESP (Extended Stack Pointer) trỏ đến đỉnh stack. PUSH giảm ESP, POP tăng ESP. EBP (Base Pointer) trỏ đến đáy stack frame." },
+  { id:36, sec:7, en:"The instruction 'PUSH EAX' in x86 does:", vi:"Lệnh 'PUSH EAX' trong x86 thực hiện:", opts:["Increases ESP by 4 and writes EAX to memory.","Decreases ESP by 4 and writes EAX to the new top of stack.","Copies EAX to EBX.","Reads from stack into EAX."], ans:1, explain:"PUSH: ESP -= 4, sau đó [ESP] = EAX. Stack phát triển từ địa chỉ cao xuống thấp trong x86. POP làm ngược lại." },
+  { id:37, sec:7, en:"What is the FLAGS register used for?", vi:"Thanh ghi FLAGS dùng để làm gì?", opts:["Store the return address of a function.","Hold status bits reflecting results of operations (Zero, Carry, Overflow, etc.).","Point to the current instruction.","Store memory segment base addresses."], ans:1, explain:"FLAGS (EFLAGS) chứa các bit trạng thái: ZF (zero), CF (carry), OF (overflow), SF (sign)... dùng cho lệnh nhảy có điều kiện (JE, JNE, JG...)." },
+  { id:38, sec:7, en:"What does the 'CMP EAX, EBX' instruction do?", vi:"Lệnh 'CMP EAX, EBX' làm gì?", opts:["Copies EAX to EBX if they are equal.","Subtracts EBX from EAX and updates FLAGS without storing the result.","Compares and swaps EAX and EBX.","Jumps to EBX if EAX is zero."], ans:1, explain:"CMP thực hiện phép trừ (EAX - EBX) để cập nhật FLAGS nhưng không lưu kết quả. Kết quả FLAGS được dùng bởi lệnh JE, JNE, JG... theo sau." },
+  // PHẦN 8 - Đa nhân & Hiệu năng
+  { id:39, sec:8, en:"Amdahl's Law states:", vi:"Định luật Amdahl phát biểu:", opts:["A program can always be sped up proportionally by adding more processors.","The speedup from parallelism is limited by the sequential portion of the program.","Cache size determines overall CPU performance.","Power consumption doubles when clock speed doubles."], ans:1, explain:"Amdahl's Law: Speedup = 1 / (S + P/N) — nếu 5% code tuần tự, tốc độ tối đa chỉ tăng 20x dù thêm vô số CPU." },
+  { id:40, sec:8, en:"Multithreading in CPUs primarily helps by:", vi:"Đa luồng (Multithreading) trong CPU chủ yếu giúp:", opts:["Reducing the number of instructions to execute.","Hiding memory latency by switching to another thread when one is waiting.","Doubling the number of physical cores.","Eliminating all pipeline hazards."], ans:1, explain:"Khi một thread đang chờ dữ liệu từ RAM, CPU chuyển sang chạy thread khác (context switch nhanh), giúp tận dụng thời gian chờ." },
+  { id:41, sec:8, en:"L1 Cache is typically located:", vi:"L1 Cache thường nằm ở đâu?", opts:["On the motherboard.","Integrated directly inside each CPU core.","In DRAM chips next to the CPU.","In the SSD storage."], ans:1, explain:"L1 Cache (nhỏ nhất, nhanh nhất) được tích hợp trực tiếp bên trong mỗi nhân CPU. L2 chia sẻ trong core, L3 chia sẻ giữa các core." },
+  { id:42, sec:8, en:"What does BIOS/UEFI do during startup?", vi:"BIOS/UEFI thực hiện việc gì khi khởi động?", opts:["Load the operating system kernel into L1 cache.","Run POST to test hardware, then find and start the OS bootloader.","Format the hard disk if it detects errors.","Configure virtual memory page tables."], ans:1, explain:"BIOS/UEFI thực hiện POST (Power-On Self Test) kiểm tra phần cứng, rồi tìm bootloader trên disk để khởi động OS." },
+  { id:43, sec:8, en:"The System Bus consists of:", vi:"Bus hệ thống bao gồm các loại bus nào?", opts:["Only the Data Bus and Address Bus.","Data Bus, Address Bus, and Control Bus.","Data Bus, Power Bus, and Clock Bus.","Address Bus and I/O Bus only."], ans:1, explain:"Bus hệ thống gồm 3 loại: Data Bus (truyền dữ liệu), Address Bus (truyền địa chỉ), Control Bus (truyền tín hiệu điều khiển như Read/Write)." },
+  { id:44, sec:8, en:"Branch Prediction in modern CPUs is used to:", vi:"Dự đoán nhánh (Branch Prediction) trong CPU hiện đại dùng để:", opts:["Predict memory access patterns.","Speculatively fetch/execute instructions before a branch resolves.","Schedule I/O operations.","Reduce cache misses."], ans:1, explain:"Branch Prediction giúp CPU đoán trước nhánh nào sẽ được thực thi (taken/not-taken) để nạp lệnh trước, tránh pipeline stall." },
+  { id:45, sec:8, en:"Out-of-Order Execution means:", vi:"Thực thi không theo thứ tự (Out-of-Order Execution) có nghĩa là:", opts:["Instructions execute in a random order.","The CPU executes independent instructions in advance if operands are ready, regardless of program order.","The CPU skips some instructions.","Instructions are recompiled at runtime."], ans:1, explain:"OoOE: CPU phân tích dependencies và thực thi các lệnh độc lập sớm hơn thứ tự gốc. Kết quả vẫn được commit theo đúng thứ tự chương trình." },
+  { id:46, sec:8, en:"What is a Cache Miss?", vi:"Cache Miss là gì?", opts:["When the CPU finds the data in L1 cache.","When the requested data is not found in cache and must be fetched from a lower level.","When cache is full and needs to be flushed.","When two cache lines share the same address."], ans:1, explain:"Cache Miss xảy ra khi dữ liệu không có trong cache → phải lấy từ tầng thấp hơn (L2→L3→RAM→Disk), tốn thêm chu kỳ clock." },
+  { id:47, sec:8, en:"Hyper-Threading (Intel) is an implementation of:", vi:"Hyper-Threading (Intel) là hiện thực hóa của:", opts:["Simultaneous Multithreading (SMT).","Superscalar execution.","Branch prediction.","Out-of-order execution."], ans:0, explain:"Hyper-Threading là SMT (Simultaneous Multithreading): 1 core vật lý xuất hiện như 2 logical processors, chia sẻ execution units nhưng có thanh ghi riêng." },
+  { id:48, sec:8, en:"Clock Speed (GHz) measures:", vi:"Tốc độ xung nhịp (GHz) đo lường:", opts:["The number of cores in a CPU.","The number of cycles the CPU can perform per second.","The size of the cache memory.","The bandwidth of the memory bus."], ans:1, explain:"1 GHz = 1 tỷ chu kỳ/giây. Tuy nhiên, IPC (Instructions Per Cycle) cũng quan trọng không kém — 2GHz x 3 IPC nhanh hơn 3GHz x 1 IPC." },
+  { id:49, sec:8, en:"NUMA (Non-Uniform Memory Access) means:", vi:"NUMA (Non-Uniform Memory Access) có nghĩa là:", opts:["All processors access all memory at the same speed.","Memory access time depends on the memory location relative to the processor.","No memory can be shared between processors.","All cache levels are the same speed."], ans:1, explain:"Trong hệ thống NUMA, mỗi CPU có RAM 'local' riêng, truy cập nhanh hơn. Truy cập RAM 'remote' của CPU khác chậm hơn đáng kể." },
+  { id:50, sec:8, en:"The Von Neumann Bottleneck refers to:", vi:"Von Neumann Bottleneck đề cập đến:", opts:["The limitation of ALU processing speed.","The limited data transfer rate between CPU and memory.","The small number of CPU registers.","Cache coherence problems in multi-core CPUs."], ans:1, explain:"Von Neumann Bottleneck: CPU và bộ nhớ chia sẻ cùng 1 bus → CPU thường phải đợi dữ liệu. Giải pháp: Cache, wider buses, Harvard Architecture." },
+];
+
+// State
+let state = {
+  current: 0,
+  answers: new Array(50).fill(null), // index of chosen option
+  revealed: new Array(50).fill(false),
+  filter: 'all', // 'all' or section id
+};
+
+function getFilteredQuestions() {
+  if (state.filter === 'all') return questions;
+  return questions.filter(q => q.sec === state.filter);
+}
+
+function updateStats() {
+  let correct = 0, wrong = 0;
+  questions.forEach((q, i) => {
+    if (state.answers[i] !== null) {
+      if (state.answers[i] === q.ans) correct++;
+      else wrong++;
+    }
+  });
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-left').textContent = 50 - correct - wrong;
+
+  const answered = questions.filter((_, i) => state.answers[i] !== null).length;
+  const pct = Math.round(answered / 50 * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${answered} / 50`;
+}
+
+function renderSectionNav() {
+  const nav = document.getElementById('section-nav');
+  let html = `<div class="section-tab ${state.filter==='all'?'active':''}" onclick="setFilter('all')">Tất cả</div>`;
+  sections.forEach(s => {
+    const sqs = questions.filter(q => q.sec === s.id);
+    const answered = sqs.filter((q, i) => state.answers[questions.indexOf(q)] !== null).length;
+    const done = answered === sqs.length && sqs.length > 0;
+    const active = state.filter === s.id;
+    html += `<div class="section-tab ${active?'active':done?'done':''}" onclick="setFilter(${s.id})">${s.name} ${done?'✓':''}</div>`;
+  });
+  nav.innerHTML = html;
+}
+
+function setFilter(f) {
+  state.filter = f;
+  state.current = 0;
+  renderAll();
+}
+
+function renderFloatNav() {
+  const nav = document.getElementById('float-nav');
+  const fqs = getFilteredQuestions();
+  if (fqs.length <= 10) {
+    let html = '';
+    fqs.forEach((q, idx) => {
+      const qi = questions.indexOf(q);
+      const answered = state.answers[qi] !== null;
+      const correct = answered && state.answers[qi] === q.ans;
+      const cls = state.current === idx ? 'active' : answered ? (correct ? 'done-correct' : 'done-wrong') : '';
+      html += `<button class="float-btn ${cls}" onclick="goTo(${idx})">${q.id}</button>`;
+    });
+    nav.innerHTML = html;
+  } else {
+    // Show 5 around current
+    let html = `<button class="float-btn" onclick="goTo(0)">1</button>`;
+    html += `<div class="float-sep"></div>`;
+    const start = Math.max(1, state.current - 2);
+    const end = Math.min(fqs.length - 2, state.current + 2);
+    for (let i = start; i <= end; i++) {
+      const q = fqs[i];
+      const qi = questions.indexOf(q);
+      const answered = state.answers[qi] !== null;
+      const correct = answered && state.answers[qi] === q.ans;
+      const cls = state.current === i ? 'active' : answered ? (correct ? 'done-correct' : 'done-wrong') : '';
+      html += `<button class="float-btn ${cls}" onclick="goTo(${i})">${q.id}</button>`;
+    }
+    html += `<div class="float-sep"></div>`;
+    html += `<button class="float-btn" onclick="goTo(${fqs.length-1})">${fqs[fqs.length-1].id}</button>`;
+    nav.innerHTML = html;
+  }
+}
+
+function goTo(idx) {
+  state.current = idx;
+  renderQuestion();
+  renderFloatNav();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderQuestion() {
+  const fqs = getFilteredQuestions();
+  if (fqs.length === 0) {
+    document.getElementById('main-content').innerHTML = `<div style="text-align:center;padding:3rem;color:var(--muted)">Không có câu hỏi nào trong phần này.</div>`;
+    return;
+  }
+
+  const q = fqs[state.current];
+  const qi = questions.indexOf(q);
+  const chosen = state.answers[qi];
+  const revealed = state.revealed[qi];
+  const sec = sections.find(s => s.id === q.sec);
+
+  let optsHtml = q.opts.map((opt, i) => {
+    let cls = 'option';
+    let icon = '';
+    if (revealed) {
+      cls += ' disabled';
+      if (i === q.ans) { cls += ' correct'; icon = '✓'; }
+      else if (i === chosen && chosen !== q.ans) { cls += ' wrong'; icon = '✗'; }
+    } else if (chosen === i) {
+      cls += ' selected';
+    }
+    return `<div class="${cls}" onclick="selectOption(${qi}, ${i})">
+      <span class="opt-key">${'ABCD'[i]}</span>
+      <span class="opt-text">${opt}</span>
+      ${icon ? `<span class="opt-icon">${icon}</span>` : ''}
+    </div>`;
+  }).join('');
+
+  const explainHtml = revealed ? `<div class="explanation"><strong>💡 Giải thích:</strong> ${q.explain}</div>` : '';
+
+  const hasPrev = state.current > 0;
+  const hasNext = state.current < fqs.length - 1;
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="question-card">
+      <div class="q-meta">
+        <span class="q-number">Câu ${q.id} / 50</span>
+        <span class="q-section-tag">${sec ? sec.name : ''}</span>
+      </div>
+      <p class="q-text">${q.en}</p>
+      <p class="q-vi">${q.vi}</p>
+      <div class="options">${optsHtml}</div>
+      ${explainHtml}
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goTo(${state.current-1})" ${!hasPrev?'disabled':''}>← Trước</button>
+      <span style="font-size:0.8rem;color:var(--muted)">${state.current+1} / ${fqs.length}</span>
+      <button class="btn btn-primary" onclick="goTo(${state.current+1})" ${!hasNext?'disabled':''}>Tiếp →</button>
+    </div>
+  `;
+}
+
+function selectOption(qi, optIdx) {
+  if (state.revealed[qi]) return;
+  state.answers[qi] = optIdx;
+  state.revealed[qi] = true;
+  updateStats();
+  renderSectionNav();
+  renderQuestion();
+  renderFloatNav();
+}
+
+function renderAll() {
+  renderSectionNav();
+  renderQuestion();
+  renderFloatNav();
+  updateStats();
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  const fqs = getFilteredQuestions();
+  if (e.key === 'ArrowRight' && state.current < fqs.length - 1) goTo(state.current + 1);
+  if (e.key === 'ArrowLeft' && state.current > 0) goTo(state.current - 1);
+  if (['a','b','c','d'].includes(e.key.toLowerCase())) {
+    const q = fqs[state.current];
+    if (!q) return;
+    const qi = questions.indexOf(q);
+    if (!state.revealed[qi]) {
+      const idx = 'abcd'.indexOf(e.key.toLowerCase());
+      if (idx < q.opts.length) selectOption(qi, idx);
+    }
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
